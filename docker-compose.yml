@@ -1,0 +1,69 @@
+version: "3.8"
+
+services:
+  mongodb:
+    image: mongo:7.0
+    container_name: rythuconnect-mongo
+    restart: always
+    environment:
+      MONGO_INITDB_ROOT_USERNAME: admin
+      MONGO_INITDB_ROOT_PASSWORD: secretpassword
+      MONGO_INITDB_DATABASE: rythuconnect
+    ports:
+      - "27017:27017"
+    volumes:
+      - mongo_data:/data/db
+    networks:
+      - rythuconnect-net
+
+  redis:
+    image: redis:7.2-alpine
+    container_name: rythuconnect-redis
+    restart: always
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - rythuconnect-net
+
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: rythuconnect-backend
+    restart: always
+    environment:
+      - MONGODB_URI=mongodb://admin:secretpassword@mongodb:27017/rythuconnect?authSource=admin
+      - REDIS_URL=redis://redis:6379/0
+      - SECRET_KEY=rythu-dev-insecure-secret-key-change-in-production-2026
+      - ENVIRONMENT=development
+    ports:
+      - "8000:8000"
+    depends_on:
+      - mongodb
+      - redis
+    networks:
+      - rythuconnect-net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: rythuconnect-frontend
+    restart: always
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
+    networks:
+      - rythuconnect-net
+
+networks:
+  rythuconnect-net:
+    driver: bridge
+
+volumes:
+  mongo_data:
+  redis_data:
+
